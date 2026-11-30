@@ -48,10 +48,23 @@ Type **one** of these in the agent chat:
 |---|---|
 | `/arca init` | `$arca init` |
 
-The agent reads the project instructions and asks for your research objective
-and next action if they are missing. It then uses the CLI to fill the initial
-sections of `research/CHARTER.md`, `context/STATE.md`, and `context/NEXT.md`.
-It preserves sections that already contain different research notes.
+The agent reads the project instructions and asks for two things: your research
+objective and one concrete next action. You can also write both in the same
+message:
+
+```text
+/arca init objective: "Compare calibration methods on the held-out benchmark."
+           next action: "Inspect data/registry.yaml and document the split protocol."
+```
+
+Keep each value to a single line, and make the next action something you can
+actually do next, not a restatement of the goal. The CLI writes the objective
+under `## Research objective` in `research/CHARTER.md` and `## Current objective`
+in `context/STATE.md`, and the next action under `## Now` in `context/NEXT.md`
+as `1. [ ] ...`. If any of those sections already holds different notes, init
+stops without writing anything, so it never overwrites your work. After setup,
+the next action evolves in `context/NEXT.md`, usually updated by `checkpoint`
+at the end of each session; you do not rerun init to change it.
 
 Continue the conversation to define your questions, datasets, evaluation
 metrics, baseline, and compute constraints. The CLI seeds the objective and
@@ -205,10 +218,13 @@ Use the same operations directly from the repository root:
 
 ```bash
 ./arca init                           # Initial setup; asks for objective and next action
+./arca init --objective "Compare calibration methods on the held-out benchmark." \
+            --next-action "Inspect data/registry.yaml and document the split protocol."
 ./arca status                         # Read the current recorded state
 ./arca experiment new "initial baseline"
 ./arca check                          # Validate the structure
 ./arca checkpoint                     # Snapshot STATE/NEXT already on disk
+./arca recall "calibration"           # With CortexDB: search project memory for leads
 ```
 
 In the terminal you execute the CLI directly. In chat, the skill guides the

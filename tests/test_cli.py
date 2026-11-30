@@ -70,7 +70,8 @@ class CLITest(unittest.TestCase):
     def run_cli(self, *args, cwd=None, expected=0):
         result = subprocess.run(
             [sys.executable, str(self.root / "arca"), *args], cwd=cwd or self.root,
-            capture_output=True, text=True, input="", env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"},
+            capture_output=True, text=True, input="",
+            env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1", "ARCA_MEMORY": "off"},
         )
         self.assertEqual(result.returncode, expected, result.stdout + result.stderr)
         return result

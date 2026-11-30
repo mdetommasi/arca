@@ -124,6 +124,18 @@ Without an embedding provider, CortexDB uses lexical retrieval. Semantic
 retrieval and remote-brain setups are separate configuration choices; see
 [`memory/CORTEXDB.md`](../memory/CORTEXDB.md). ARCA's installer does not add
 auto-recall/capture hooks, import transcripts, or override existing plugin hooks.
+Once CortexDB is installed in either scope, `arca checkpoint` and
+`arca experiment new` save pointer records through `memory_save`: the latest
+checkpoint and one record per registered experiment, under a per-project
+namespace kept in `.local/arca/memory.json`. They hold paths, IDs, commit and
+status, not conversation or note text. A failed save is reported and leaves the
+checkpoint or experiment in place. Use `--no-memory` or `ARCA_MEMORY=off` to
+skip it. Details: [`memory/CORTEXDB.md`](../memory/CORTEXDB.md).
+A project-scope install for Claude also merges two entries into the untracked
+`.claude/settings.local.json`: `enabledMcpjsonServers` includes `cortexdb`, and
+`permissions.allow` includes `mcp__cortexdb`. That rule allows every CortexDB
+tool, including save and delete. Other local settings stay in place. User scope
+and Codex-only installs do not write this file.
 If you already use the upstream plugin, review that setup before installing a
 second server. The installer detects conflicts in the target config files;
 it cannot enumerate every host-managed plugin or connector.

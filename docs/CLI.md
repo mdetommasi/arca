@@ -160,8 +160,9 @@ form is available only when the Python package is installed.
 | `arca status` | Shows objective, next action, Git state, experiment counts | None |
 | `arca status --full` | Also prints the complete STATE and NEXT records | None |
 | `arca check` | Checks required files and selected experiment references | None |
-| `arca experiment new "title"` | Allocates `E-####`, starter files, and a registry row | Experiment directory and registry |
-| `arca checkpoint` | Snapshots existing STATE/NEXT and Git metadata | A new file under `context/session_archive/` |
+| `arca experiment new "title"` | Allocates `E-####`, starter files, and a registry row | Experiment directory and registry; a CortexDB pointer when installed |
+| `arca checkpoint` | Snapshots existing STATE/NEXT and Git metadata | A new file under `context/session_archive/`; CortexDB pointers when installed |
+| `arca recall ["query"]` | Searches this project's CortexDB memory for leads; defaults to the next action and objective | None |
 
 Run `arca COMMAND --help` for options. Commands use the current project, even
 when the CLI is installed from a different checkout. `--root PATH` and
@@ -237,6 +238,17 @@ A checkpoint preserves the notes already on disk. The snapshot command does
 not summarize the conversation or update those notes. Use the `arca` or
 `arca-checkpoint` skill for the complete session handoff.
 
+When CortexDB is installed, `checkpoint` and `experiment new` also save pointer
+records to its memory (see [`memory/CORTEXDB.md`](../memory/CORTEXDB.md)). Pass
+`--no-memory`, or set `ARCA_MEMORY=off`, to skip that step. A failed save prints
+a warning and does not change the exit code.
+
+`arca recall` reads that memory without writing to it. It searches the project
+namespace and, in project scope, notes saved without a namespace. It leaves out
+ARCA's own index records, because the files hold the same information. Results
+are leads: the `arca-resume` workflow runs recall when CortexDB is available
+and checks each lead it uses against the file or ID it names.
+
 `status` reports registered experiment labels and recorded context. It does
 not query a scheduler or establish whether a training process is still alive.
 
@@ -258,7 +270,16 @@ Initialization never prompts in JSON mode; supply missing values as flags.
 the canonical `state`/`next` text, `warnings`, and `job_status`.
 `check` includes `ok`, `errors`, `warnings`, and the validation scope.
 Experiment creation returns `experiment_id`, `path`, and the recorded status;
-checkpoint creation returns the snapshot `path`.
+checkpoint creation returns the snapshot `path`. Both also return `memory`, with
+`status` set to `saved`, `skipped` (with `reason`), or `failed` (with `error`);
+saved results list the `namespace`, `scope`, and `saved` memory IDs.
+`status` adds `memory.status` (`available`, `not_installed`, `disabled`, or
+`error`) without starting the server. `recall` returns `status` (`recalled`,
+`skipped`, or `failed`, which exits with code 1), `query`, `keywords`, `leads`
+(`id`, `content`, `source`, `matched` search terms, `score`, `created_at`), and
+`excluded_index_records`. CortexDB's lexical search needs nearly every query term
+in a note, so recall runs one short search per keyword and ranks notes by how
+many keywords they match.
 Integration installation returns `scope`, `agents`, `integrations`, `manifest`,
 `dry_run`, and, after an actual install, `changed` and `backup_dir`. Each planned
 integration includes its pinned version, source URL/hash, and destination paths.

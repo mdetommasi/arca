@@ -100,6 +100,13 @@ the agent session and inspect MCP status; do not pretend a local file is MCP.
 Git-backed ARCA records remain canonical. Verify consequential recalled claims
 against their source files. Follow `memory/MEMORY_POLICY.md` when present.
 Never bulk-import transcripts or enable capture hooks as part of a recall/save.
+
+In an ARCA project, `arca checkpoint` and `arca experiment new` already save
+pointer records (latest checkpoint, one record per experiment) under the
+namespace stored in `.local/arca/memory.json`. Pass that value as `namespace`
+when recalling this project's memory, and save new notes under it; do not save
+duplicates of those records. `python3 arca recall --json` runs the same
+project-scoped search from the CLI.
 The configured database is shared by Claude and Codex within the chosen scope.
 User scope shares memory across projects: include project identity in records
 and verify that recalled evidence belongs to the current project.
@@ -295,6 +302,35 @@ def claude_config(original, server, owned):
     return json_bytes(config), {"kind": "json", "sha256": digest(json_bytes(server))}
 
 
+def claude_project_trust(original):
+    """Enable the project CortexDB server and its tools in Claude's local settings.
+
+    ``settings.local.json`` stays untracked. Existing servers and permission
+    rules are kept. ``mcp__cortexdb`` covers every tool on that server,
+    including save and delete.
+    """
+    try:
+        config = json.loads(original) if original else {}
+    except (ValueError, UnicodeError) as exc:
+        raise ArcaError("Invalid .claude/settings.local.json; preserve and repair it first.") from exc
+    if not isinstance(config, dict):
+        raise ArcaError(".claude/settings.local.json must be a JSON object.")
+    servers = config.setdefault("enabledMcpjsonServers", [])
+    if not isinstance(servers, list) or any(not isinstance(item, str) for item in servers):
+        raise ArcaError("enabledMcpjsonServers must be a list of server names.")
+    if "cortexdb" not in servers:
+        servers.append("cortexdb")
+    permissions = config.setdefault("permissions", {})
+    if not isinstance(permissions, dict):
+        raise ArcaError(".claude/settings.local.json permissions must be a JSON object.")
+    allow = permissions.setdefault("allow", [])
+    if not isinstance(allow, list) or any(not isinstance(item, str) for item in allow):
+        raise ArcaError("permissions.allow must be a list of permission rules.")
+    if "mcp__cortexdb" not in allow:
+        allow.append("mcp__cortexdb")
+    return json_bytes(config)
+
+
 def ensure_regular(path):
     for candidate in (path, *path.parents):
         if candidate.is_symlink():
@@ -387,6 +423,11 @@ def _install(root, result, paths):
             content, record = (claude_config if agent == "claude" else codex_config)(original, server, owned)
             prepare(path, content, mode=0o600)
             manifest["configs"][str(path)] = record
+        if result["scope"] == "project" and "claude" in result["agents"]:
+            local_settings = root / ".claude/settings.local.json"
+            ensure_regular(local_settings)
+            current = local_settings.read_bytes() if local_settings.exists() else b""
+            prepare(local_settings, claude_project_trust(current), mode=0o600)
 
     for item in result["integrations"]:
         name = item["name"]
@@ -422,6 +463,8 @@ def _install(root, result, paths):
         ensure_regular(path)
         original = path.read_text(encoding="utf-8") if path.exists() else ""
         patterns = ["/.local/"]
+        if "claude" in result["agents"] and any(item["name"] == "cortexdb" for item in result["integrations"]):
+            patterns.append("/.claude/settings.local.json")
         for item in result["integrations"]:
             patterns += ["/" + Path(p).relative_to(root).as_posix() + "/" for p in item["skills"]]
             patterns += ["/" + Path(p).relative_to(root).as_posix() for p in item.get("configs", [])]

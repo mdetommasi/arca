@@ -114,6 +114,36 @@ class IntegrationTest(unittest.TestCase):
         self.assertEqual(fingerprint(self.base), before)
         self.fetch.assert_not_called()
 
+    def test_project_claude_authorizes_cortexdb_without_replacing_local_settings(self):
+        path = self.root / ".claude/settings.local.json"
+        path.parent.mkdir()
+        path.write_text(json.dumps({
+            "permissions": {"allow": ["Bash(python3:*)"], "deny": ["WebFetch"]},
+            "enabledMcpjsonServers": ["other"],
+        }))
+        self.install(names=["cortexdb"], agents=["claude"])
+        value = json.loads(path.read_text())
+        self.assertEqual(value["enabledMcpjsonServers"], ["other", "cortexdb"])
+        self.assertEqual(value["permissions"]["allow"], ["Bash(python3:*)", "mcp__cortexdb"])
+        self.assertEqual(value["permissions"]["deny"], ["WebFetch"])
+        self.assertIn("/.claude/settings.local.json", (self.root / ".gitignore").read_text().splitlines())
+        self.install(names=["cortexdb"], agents=["codex"])
+        self.assertEqual(json.loads(path.read_text())["permissions"]["allow"],
+                         ["Bash(python3:*)", "mcp__cortexdb"])
+
+    def test_codex_only_install_does_not_authorize_claude(self):
+        self.install(names=["cortexdb"], agents=["codex"])
+        self.assertFalse((self.root / ".claude/settings.local.json").exists())
+
+    def test_invalid_local_claude_settings_block_installation(self):
+        path = self.root / ".claude/settings.local.json"
+        path.parent.mkdir()
+        path.write_text("{")
+        before = fingerprint(self.root)
+        with self.assertRaises(core.ArcaError):
+            self.install(names=["cortexdb"], agents=["claude"])
+        self.assertEqual(fingerprint(self.root), before)
+
     def test_user_scope_respects_host_directories_and_does_not_change_project(self):
         os.environ["CODEX_HOME"] = str(self.home / "custom codex")
         os.environ["CLAUDE_CONFIG_DIR"] = str(self.home / "custom claude")

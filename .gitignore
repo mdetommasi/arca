@@ -56,6 +56,7 @@ paper/*.pdf
 
 # ARCA v2 local/private brain and runtime
 .local/
+.claude/settings.local.json
 .cortexdb/
 *.db-shm
 *.db-wal

@@ -30,6 +30,25 @@ svuotato nella configurazione generata per mantenere questa installazione locale
 
 ARCA installa un binario fissato con SHA-256 verificato, senza hook automatici.
 `integrations status` verifica file/configurazioni, non la connessione live.
+
+### Aggiornamento automatico della memoria
+
+Con CortexDB installato, `arca checkpoint` e `arca experiment new` scrivono da
+soli nella memoria tramite `memory_save`. I record sono puntatori ai file
+canonici, non copie della conversazione né di `STATE.md`:
+
+- `<namespace>:checkpoint:latest`: percorso dell'ultimo snapshot, branch,
+  commit, obiettivo, prossima azione e conteggio degli esperimenti. Viene
+  sostituito a ogni checkpoint; la cronologia resta in `context/session_archive/`.
+- `<namespace>:experiment:E-####`: titolo, stato, file di report e config,
+  commit di allocazione e decisione, presi da `experiments/REGISTRY.csv`. Ogni
+  checkpoint riallinea tutti gli esperimenti del registro.
+
+Il namespace è creato una volta in `.local/arca/memory.json` (non tracciato) e
+separa i progetti anche in un database a scope utente. Se il salvataggio
+fallisce, il checkpoint o l'esperimento restano validi e il CLI lo segnala.
+Per saltare l'aggiornamento usa `--no-memory`, oppure `ARCA_MEMORY=off` per
+l'intera sessione. Findings, decisioni e claim non vengono indicizzati in automatico.
 Il motore usa ricerca **lessicale** senza provider embedding; per ricerca
 semantica occorre configurare gli embedding secondo la guida upstream.
 Altre variabili del provider già esportate possono essere ereditate dal server.
@@ -80,7 +99,7 @@ CortexDB espone `cortexdb-grpc`. Le variabili documentate upstream sono `CORTEXD
 
 ## Workflow di recall
 
-1. Recupera possibili riferimenti con la skill `cortexdb` installata da ARCA, i tool MCP, oppure `/recall ...` se usi il plugin upstream.
+1. Recupera possibili riferimenti con `./arca recall "..."`, con la skill `cortexdb` installata da ARCA, i tool MCP, oppure `/recall ...` se usi il plugin upstream. Il resume (`arca-resume`) lancia `arca recall` da solo quando CortexDB è installato. Il recall cerca solo nel namespace del progetto (in scope progetto anche fra le note senza namespace) ed esclude i record indice scritti da ARCA.
 2. Per ogni finding/claim recuperato controlla file, ID, stato, commit, metriche e limiti.
 3. Se l'informazione non coincide con il canonico, correggi la memoria derivata o segnala la discrepanza; non modificare l'evidenza per farla coincidere.
 4. Esegui aggiornamenti semantici in modalità controllata, non un import indiscriminato di transcript.

@@ -187,3 +187,38 @@ Scientific question/experiment: not applicable; no ML run.
   installed-wheel verification, and real MCP smoke test from implementation
   remain applicable; no implementation changes followed those checks.
 - Publication revision and remote alignment are recorded by Git HEAD/upstream.
+
+## 2026-11-30 — Automatic CortexDB index and Claude project authorization
+
+- REQUEST: CortexDB memory was only updated on explicit request; make updates
+  implicit once CortexDB is installed, and authorize the project MCP in Claude.
+- DECISION: write from `arca checkpoint` and `arca experiment new`, not from
+  conversation hooks. Records are pointers (latest checkpoint, one per registry
+  experiment) with stable IDs replaced on each save; history stays in Git and
+  `context/session_archive/`. Namespace per project in `.local/arca/memory.json`.
+  `--no-memory` / `ARCA_MEMORY=off` opt out; a failed save never fails the command.
+- DECISION: project-scope Claude installs merge `enabledMcpjsonServers: cortexdb`
+  and `permissions.allow: mcp__cortexdb` (all tools, including writes) into the
+  untracked `.claude/settings.local.json`.
+- FACT: CortexDB 2.142.0 `memory_save` replaces records with the same ID,
+  filters by namespace, rejects `supersedes` for unknown IDs, overwrites the
+  `kind` metadata key, and accepts concurrent writers in a disposable database.
+- FACT: 58 tests passed (7 new memory tests with a fake stdio server, 3 new
+  installer tests). A disposable project with the real pinned binary indexed
+  E-0001 and the latest checkpoint; both were recalled lexically and via the graph.
+- Not indexed automatically: findings, decisions, contradictions, paper claims.
+
+## 2026-11-30 — Read-only CortexDB recall during resume
+
+- REQUEST: read CortexDB memory automatically during resume.
+- DECISION: new read-only `arca recall [query]`; `arca status` reports memory
+  availability without starting the server; `arca-resume` runs recall when
+  available and verifies each lead it uses. Recall searches the project
+  namespace, plus the unscoped `default` bucket only in project scope, and
+  drops ARCA's own index records.
+- FACT: CortexDB 2.142.0 lexical search needs nearly all query terms in a note;
+  a full next-action sentence matched no agent note, single keywords did.
+  Recall therefore runs one search per keyword and ranks by matches.
+- FACT: 64 tests passed. With the real binary, the default recall returned the
+  two relevant agent notes (matched `calibration`, `ECE`), excluded two index
+  records and left out an unrelated note.

@@ -31,7 +31,8 @@ the project root, or use an installed `arca --root PATH` command. Read
   MCP trust prompt, then use `/feynman lit ...` / `$feynman lit ...` or the
   `cortexdb` skill. Do not report MCP connectivity from the file-status check.
 - **Status or resume:** run `python3 arca status --json`. For a full
-  research handoff, follow `.agents/skills/arca-resume/SKILL.md`. Job counts
+  research handoff, follow `.agents/skills/arca-resume/SKILL.md`, which also
+  runs `python3 arca recall --json` when CortexDB is available. Job counts
   and experiment labels are recorded state; the CLI does not query a scheduler.
 - **Prepare an experiment:** run `python3 arca experiment new "title"
   --json`, then complete the relevant protocol with the known baseline,

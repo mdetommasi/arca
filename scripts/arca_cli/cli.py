@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 import sys
 
-from . import __version__, core, integrations
+from . import __version__, core, integrations, memory
 
 
 def common_arguments(parser):
@@ -38,13 +38,19 @@ def build_parser():
     check = commands.add_parser("check", help="check required files and selected references (read-only)")
     common_arguments(check)
     check.add_argument("--strict", action="store_true", help="return failure on warnings as well as errors")
+    recall = commands.add_parser("recall", help="search this project's CortexDB memory for leads (read-only)")
+    common_arguments(recall)
+    recall.add_argument("query", nargs="*", help="what to look for (default: the next action and objective)")
+    recall.add_argument("--limit", type=int, default=5, help="maximum number of leads (default: 5)")
     checkpoint = commands.add_parser("checkpoint", help="snapshot existing STATE/NEXT and Git metadata")
     common_arguments(checkpoint)
+    memory_option(checkpoint)
     experiment = commands.add_parser("experiment", help="prepare experiment records")
     common_arguments(experiment)
     actions = experiment.add_subparsers(dest="experiment_action", required=True)
     new = actions.add_parser("new", help="allocate an ID and starter files; does not launch a run")
     common_arguments(new)
+    memory_option(new)
     new.add_argument("title", help="experiment title")
     optional = commands.add_parser("integrations", help="install or inspect optional CortexDB/Feynman integrations")
     common_arguments(optional)
@@ -58,6 +64,11 @@ def build_parser():
     common_arguments(installed)
     installed.add_argument("--scope", choices=("project", "user"), default="project")
     return parser
+
+
+def memory_option(parser):
+    parser.add_argument("--no-memory", action="store_true",
+                        help="do not update the CortexDB index, even when the integration is installed")
 
 
 def integration_options(parser):
@@ -108,6 +119,11 @@ def print_result(command, result, args):
         counts = ", ".join(f"{key}={value}" for key, value in sorted(experiments["by_status"].items()))
         print(f"Experiments: {experiments['total']}" + (f" ({counts})" if counts else ""))
         print(f"Jobs: {result['job_status']}")
+        state = result.get("memory") or {}
+        if state.get("status") == "available":
+            print(f"Memory: CortexDB, {state['scope']} scope ({state['namespace'] or 'no project namespace yet'})")
+        elif state.get("status") == "error":
+            print(f"WARNING: CortexDB: {state['error']}")
         for warning in result["warnings"]:
             print(f"WARNING: {warning}")
         if args.full:
@@ -115,6 +131,8 @@ def print_result(command, result, args):
             print(f"\n--- context/NEXT.md ---\n{result['next']}")
     elif command == "check":
         print_check(result)
+    elif command == "recall":
+        print_recall(result)
     elif command == "init":
         print("ARCA initialization: " + ("updated " + ", ".join(result["updated"]) if result["updated"] else "already initialized"))
         print(f"Objective: {result['objective']}\nNext action: {result['next_action']}")
@@ -128,6 +146,36 @@ def print_result(command, result, args):
             print(f"{result['experiment_id']} | planned")
         print(result["path"])
         print(result["note"])
+        print_memory(result.get("memory"))
+
+
+def print_recall(result):
+    if result["status"] == "skipped":
+        print(f"CortexDB recall skipped: {result['reason']}")
+        return
+    if result["status"] == "failed":
+        print(f"ERROR: CortexDB recall failed: {result['error']}")
+        return
+    print(f"CortexDB recall in {result['namespace'] or 'default'} ({result['scope']} scope): {result['query']}")
+    for lead in result["leads"]:
+        source = f" [{lead['source']}]" if lead["source"] else ""
+        print(f"- {lead['id']}{source} (matched: {', '.join(lead['matched'])}): {lead['content']}")
+    if not result["leads"]:
+        print("No leads found.")
+    if result["excluded_index_records"]:
+        print(f"Skipped {result['excluded_index_records']} ARCA index record(s); the files already hold them.")
+    print(result["note"])
+
+
+def print_memory(result):
+    if not result or result["status"] == "skipped" and result["reason"] == "CortexDB integration not installed":
+        return
+    if result["status"] == "saved":
+        print(f"CortexDB: indexed {len(result['saved'])} record(s) in {result['namespace']} ({result['scope']} scope)")
+    elif result["status"] == "skipped":
+        print(f"CortexDB: not updated ({result['reason']})")
+    else:
+        print(f"WARNING: CortexDB memory not updated: {result['error']}", file=sys.stderr)
 
 
 def print_integrations(result):
@@ -190,17 +238,28 @@ def main(argv=None):
                 result = integrations.status(root, args.scope)
         elif args.command == "status":
             result = core.status(root)
+            result["memory"] = memory.availability(root)
+        elif args.command == "recall":
+            if args.limit < 1:
+                raise core.ArcaError("--limit must be at least 1.")
+            result = memory.recall(root, " ".join(args.query).strip() or None, args.limit)
         elif args.command == "check":
             result = core.validate(root)
         elif args.command == "checkpoint":
             result = core.checkpoint(root)
+            if not args.no_memory:
+                result["memory"] = memory.after_checkpoint(root, result)
         else:
             result = core.new_experiment(root, args.title)
+            if not args.no_memory:
+                result["memory"] = memory.after_experiment(root, result)
         print_result(args.command, result, args)
         if args.command == "check":
             return int(bool(result["errors"] or (args.strict and result["warnings"])))
         if args.command == "integrations":
             return int(not result["ok"])
+        if args.command == "recall":
+            return int(result["status"] == "failed")
         return 0
     except (core.ArcaError, OSError, UnicodeError, EOFError) as exc:
         if getattr(args, "json", False):

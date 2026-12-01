@@ -247,6 +247,21 @@ class CLITest(unittest.TestCase):
         self.assertEqual(legacy.returncode, 0, legacy.stderr)
         self.assertTrue(Path(legacy.stdout.strip()).is_file())
 
+    def test_checkpoint_records_agent_and_session_summary(self):
+        summary = "Documented the split protocol.\nThe pilot run failed: missing labels."
+        result = json.loads(self.run_cli("checkpoint", "--agent", "Claude Code (Opus)",
+                                         "--summary", summary, "--json").stdout)
+        self.assertEqual((result["agent"], result["summary"]), ("Claude Code (Opus)", summary))
+        text = Path(result["path"]).read_text()
+        self.assertIn("Commit: ", text)
+        self.assertIn("\nAgent: Claude Code (Opus)\n\n## Session summary\n\n" + summary + "\n\n## Git status", text)
+        plain = Path(json.loads(self.run_cli("checkpoint", "--json").stdout)["path"]).read_text()
+        self.assertNotIn("Agent:", plain)
+        self.assertNotIn("## Session summary", plain)
+        before = sorted((self.root / "context/session_archive").iterdir())
+        self.run_cli("checkpoint", "--agent", "two\nlines", "--json", expected=1)
+        self.assertEqual(sorted((self.root / "context/session_archive").iterdir()), before)
+
     def test_checkpoint_failure_does_not_create_archive(self):
         (self.root / "context/NEXT.md").unlink()
         self.run_cli("checkpoint", "--json", expected=1)

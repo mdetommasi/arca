@@ -211,6 +211,10 @@ def checkpoint_record(root, namespace, checkpoint):
         "Objective: " + (short(snapshot["objective"]) if snapshot["objective"] else "not initialized") + ".",
         "Next action: " + (short(snapshot["next_action"]) if snapshot["next_action"] else "not recorded") + ".",
     ]
+    if checkpoint.get("agent"):
+        lines.append(f"Agent: {short(checkpoint['agent'])}.")
+    if checkpoint.get("summary"):
+        lines.append("Session summary: " + short(checkpoint["summary"]))
     if snapshot["experiments"]["total"] is not None:
         lines.append(f"Experiments: {snapshot['experiments']['total']}" + (f" ({counts})." if counts else "."))
     lines.append("Canonical records: context/STATE.md, context/NEXT.md, experiments/REGISTRY.csv. "

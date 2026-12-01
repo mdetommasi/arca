@@ -329,7 +329,10 @@ def new_experiment(root, title):
             "status": "planned", "note": "Starter files created. Complete the protocol before running training."}
 
 
-def checkpoint(root):
+def checkpoint(root, agent=None, summary=None):
+    agent, summary = (agent or "").strip() or None, (summary or "").strip() or None
+    if agent and ("\n" in agent or "\r" in agent):
+        raise ArcaError("Use a single line for the agent name.")
     state, next_text = read_text(root, "context/STATE.md"), read_text(root, "context/NEXT.md")
     git = git_snapshot(root)
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
@@ -338,11 +341,13 @@ def checkpoint(root):
     path = directory / f"checkpoint-{stamp}.md"
     content = (
         f"# Context checkpoint {stamp}\n\n"
-        f"Branch: {git['branch'] or 'unknown'}\nCommit: {git['commit'] or 'unknown'}\n\n"
-        f"## Git status\n\n```text\n{git['status'] if git['status'] is not None else 'unknown'}\n```\n\n"
+        f"Branch: {git['branch'] or 'unknown'}\nCommit: {git['commit'] or 'unknown'}\n"
+        + (f"Agent: {agent}\n" if agent else "") + "\n"
+        + (f"## Session summary\n\n{summary}\n\n" if summary else "")
+        + f"## Git status\n\n```text\n{git['status'] if git['status'] is not None else 'unknown'}\n```\n\n"
         f"## STATE\n\n{state}\n\n## NEXT\n\n{next_text}\n"
     )
     with path.open("x", encoding="utf-8") as handle:
         handle.write(content.rstrip("\n") + "\n")
-    return {"root": str(root), "path": str(path),
+    return {"root": str(root), "path": str(path), "agent": agent, "summary": summary,
             "note": "Snapshot of existing STATE/NEXT. Their content has not been updated by this command."}

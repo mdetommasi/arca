@@ -238,6 +238,17 @@ A checkpoint preserves the notes already on disk. The snapshot command does
 not summarize the conversation or update those notes. Use the `arca` or
 `arca-checkpoint` skill for the complete session handoff.
 
+The snapshot is the session handoff. Besides STATE, NEXT, branch, commit and
+Git status, it can record who ran the session and a short summary of it:
+
+```bash
+arca checkpoint --agent "Claude Code (Opus)" \
+  --summary "Documented the split protocol. The pilot run failed: missing labels."
+```
+
+The checkpoint skill fills both. Without them, the snapshot omits the
+`Agent:` line and the `## Session summary` section.
+
 When CortexDB is installed, `checkpoint` and `experiment new` also save pointer
 records to its memory (see [`memory/CORTEXDB.md`](../memory/CORTEXDB.md)). Pass
 `--no-memory`, or set `ARCA_MEMORY=off`, to skip that step. A failed save prints
@@ -270,7 +281,8 @@ Initialization never prompts in JSON mode; supply missing values as flags.
 the canonical `state`/`next` text, `warnings`, and `job_status`.
 `check` includes `ok`, `errors`, `warnings`, and the validation scope.
 Experiment creation returns `experiment_id`, `path`, and the recorded status;
-checkpoint creation returns the snapshot `path`. Both also return `memory`, with
+checkpoint creation returns the snapshot `path`, `agent` and `summary` (`null`
+when not given). Both also return `memory`, with
 `status` set to `saved`, `skipped` (with `reason`), or `failed` (with `error`);
 saved results list the `namespace`, `scope`, and `saved` memory IDs.
 `status` adds `memory.status` (`available`, `not_installed`, `disabled`, or

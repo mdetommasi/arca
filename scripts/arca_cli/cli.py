@@ -45,6 +45,9 @@ def build_parser():
     checkpoint = commands.add_parser("checkpoint", help="snapshot existing STATE/NEXT and Git metadata")
     common_arguments(checkpoint)
     memory_option(checkpoint)
+    checkpoint.add_argument("--agent", metavar="NAME", help="agent host and model that ran the session")
+    checkpoint.add_argument("--summary", metavar="TEXT",
+                            help="short session summary: what changed, what was verified, what failed")
     experiment = commands.add_parser("experiment", help="prepare experiment records")
     common_arguments(experiment)
     actions = experiment.add_subparsers(dest="experiment_action", required=True)
@@ -246,7 +249,7 @@ def main(argv=None):
         elif args.command == "check":
             result = core.validate(root)
         elif args.command == "checkpoint":
-            result = core.checkpoint(root)
+            result = core.checkpoint(root, args.agent, args.summary)
             if not args.no_memory:
                 result["memory"] = memory.after_checkpoint(root, result)
         else:

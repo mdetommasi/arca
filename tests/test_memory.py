@@ -156,8 +156,11 @@ class MemoryTest(unittest.TestCase):
         self.assertIn("calibration pilot", pilot["content"])
         self.assertIn("experiments/E-0001-calibration-pilot/report.md", pilot["content"])
         self.assertEqual(pilot["relations"], [{"from": f"{namespace}:E-0001", "to": namespace, "type": "part_of"}])
-        again = self.cli("checkpoint")
+        again = self.cli("checkpoint", "--agent", "Codex", "--summary", "Split protocol documented.")
         self.assertEqual(again["memory"]["saved"][0], f"{namespace}:checkpoint:latest")
+        latest = self.calls(database)[-2]["arguments"]["content"]
+        self.assertIn("Agent: Codex.", latest)
+        self.assertIn("Session summary: Split protocol documented.", latest)
 
     def test_user_scope_installation_is_used_with_project_namespace(self):
         database = self.install(scope="user")

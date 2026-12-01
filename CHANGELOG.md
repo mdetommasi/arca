@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- `checkpoint --agent --summary`: lo snapshot registra agente/modello e un
+  breve riassunto della sessione ed è l'unico handoff; rimosso
+  `context/HANDOFF_TEMPLATE.md`, che nessun workflow usava.
+- Con CortexDB installato, `checkpoint` ed `experiment new` salvano record
+  puntatore in memoria; nuovo `recall` in sola lettura usato dal resume;
+  autorizzazione MCP per Claude in `.claude/settings.local.json` (scope progetto).
 - Installazione opzionale CortexDB/Feynman da `init --with` o dal nuovo
   `integrations install`, con scope progetto/utente e supporto Claude/Codex.
   CortexDB via MCP locale; Feynman come workflow upstream con adattatore skill.

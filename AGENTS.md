@@ -28,6 +28,7 @@ Cross-agent rules for Codex, Claude Code and collaborators. Read only relevant m
 - Before long breaks, model handoffs, manual compaction or session completion, update `STATE.md`/`NEXT.md` and add an entry to `research/LAB_NOTEBOOK.md` when meaningful.
 - Make `NEXT.md` specify one exact, executable next action.
 - Keep handoff compact; archive large transcripts separately.
+- Maintenance of ARCA itself (CLI, skills, docs, integrations) goes in `CHANGELOG.md` and commit messages, never in STATE/NEXT, the lab notebook, plans or checkpoints. Those files hold research state only; in the ARCA framework repository they stay empty templates.
 
 ## Memory and skills
 

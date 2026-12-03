@@ -18,6 +18,8 @@ directory = ".local/dist"
 
 [tool.hatch.build.targets.wheel]
 packages = ["scripts/arca_cli"]
+exclude = ["scripts/arca_cli/tests"]
 
 [tool.hatch.build.targets.sdist]
 only-include = ["scripts/arca_cli", "pyproject.toml", "README.md"]
+exclude = ["scripts/arca_cli/tests"]

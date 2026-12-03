@@ -10,6 +10,6 @@ new-exp:
 new-skill:
 	@echo 'python3 scripts/new_skill.py skill-name "When to invoke"'
 test:
-	python3 -m unittest discover -s tests -v
+	python3 -m unittest discover -s scripts/arca_cli/tests -t . -v
 package:
 	python3 -m pip wheel --no-deps --wheel-dir .local/dist .

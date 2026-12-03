@@ -5,7 +5,6 @@ import io
 import json
 import os
 from pathlib import Path
-import shutil
 import tarfile
 import tempfile
 import unittest
@@ -14,9 +13,9 @@ import urllib.error
 
 from scripts.arca_cli import core, integrations as optional
 from scripts.arca_cli.cli import main
+from scripts.arca_cli.tests.support import copy_project_files
 
 
-SOURCE = Path(__file__).resolve().parents[1]
 BINARY = b"test MCP binary\n"
 
 
@@ -349,10 +348,7 @@ class IntegrationTest(unittest.TestCase):
         self.assertFalse((self.root / ".mcp.json").exists())
 
     def test_init_preflights_research_notes_before_installation(self):
-        for name in ("research/CHARTER.md", "context/STATE.md", "context/NEXT.md"):
-            path = self.root / name
-            path.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(SOURCE / name, path)
+        copy_project_files(self.root, ("research/CHARTER.md", "context/STATE.md", "context/NEXT.md"))
         state = self.root / "context/STATE.md"
         state.write_text(state.read_text().replace(core.PLACEHOLDERS["state"], "Existing notes"))
         before = fingerprint(self.base)
@@ -363,10 +359,7 @@ class IntegrationTest(unittest.TestCase):
         self.fetch.assert_not_called()
 
     def test_init_install_failure_preserves_notes_and_success_initializes(self):
-        for name in ("research/CHARTER.md", "context/STATE.md", "context/NEXT.md"):
-            path = self.root / name
-            path.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(SOURCE / name, path)
+        copy_project_files(self.root, ("research/CHARTER.md", "context/STATE.md", "context/NEXT.md"))
         args = ("init", "--objective", "Test objective", "--next-action", "Inspect data", "--with", "cortexdb")
         before = fingerprint(self.base)
         self.fetch.side_effect = core.ArcaError("Network unavailable")

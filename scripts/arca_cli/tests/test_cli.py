@@ -16,9 +16,9 @@ from unittest import mock
 
 from scripts.arca_cli import core
 from scripts.arca_cli.cli import main
+from scripts.arca_cli.tests.support import SOURCE, copy_project_files
 
 
-SOURCE = Path(__file__).resolve().parents[1]
 STATE_TEMPLATE = """# Current Research State
 
 Last updated: YYYY-MM-DD HH:MM
@@ -56,12 +56,10 @@ class CLITest(unittest.TestCase):
         self.addCleanup(self.sandbox.cleanup)
         self.root = Path(self.sandbox.name) / "project with spaces"
         self.root.mkdir()
-        for relative in (*core.CHECK_FILES, "experiments/templates/experiment.yaml",
-                         "experiments/templates/report.md", "arca"):
-            destination = self.root / relative
-            destination.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(SOURCE / relative, destination)
-        shutil.copytree(SOURCE / "scripts", self.root / "scripts", ignore=shutil.ignore_patterns("__pycache__"))
+        copy_project_files(self.root, (*core.CHECK_FILES, "experiments/templates/experiment.yaml",
+                                       "experiments/templates/report.md", "arca"))
+        shutil.copytree(SOURCE / "scripts", self.root / "scripts",
+                        ignore=shutil.ignore_patterns("__pycache__", "tests"))
         (self.root / "context/STATE.md").write_text(STATE_TEMPLATE, encoding="utf-8")
         (self.root / "context/NEXT.md").write_text(NEXT_TEMPLATE, encoding="utf-8")
         self.nested = self.root / "src/nested"

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Test del framework spostati in `scripts/arca_cli/tests/` (`make test`) e resi
+  indipendenti dai record del progetto ospite: usano template vuoti in
+  `fixtures/records/`, quindi passano anche in un progetto di ricerca
+  inizializzato. `tests/` resta ai test della ricerca; il wheel esclude i test.
 - `checkpoint --agent --summary`: lo snapshot registra agente/modello e un
   breve riassunto della sessione ed è l'unico handoff; rimosso
   `context/HANDOFF_TEMPLATE.md`, che nessun workflow usava.

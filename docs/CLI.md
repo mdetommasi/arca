@@ -343,11 +343,16 @@ Keep `scripts/arca_cli/` and `scripts/__init__.py` when updating those helper
 scripts in an older project.
 
 `make status`, `make check`, and `make checkpoint` use the CLI. Run the
-isolated integration suite with:
+framework's isolated test suite with `make test` or:
 
 ```bash
-python3 -m unittest discover -s tests -v
+python3 -m unittest discover -s scripts/arca_cli/tests -t . -v
 ```
+
+These tests build disposable projects from the empty record templates in
+`scripts/arca_cli/tests/fixtures/records/`, so they pass in any research project,
+whatever its charter, registry and notes contain. Keep those fixtures in sync
+when you change a record template. `tests/` belongs to the research project.
 
 The illustrated guide has an editable source at
 [`ARCA_Quick_Start_User_Guide.html`](ARCA_Quick_Start_User_Guide.html).

@@ -5,7 +5,6 @@ import io
 import json
 import os
 from pathlib import Path
-import shutil
 import sys
 import tempfile
 import unittest
@@ -13,9 +12,9 @@ from unittest import mock
 
 from scripts.arca_cli import core, integrations as optional, memory
 from scripts.arca_cli.cli import main
+from scripts.arca_cli.tests.support import copy_project_files
 
 
-SOURCE = Path(__file__).resolve().parents[1]
 FAKE_SERVER = f"""#!{sys.executable}
 import json, os, sys
 mode = os.environ.get("FAKE_CORTEX_MODE", "ok")
@@ -74,13 +73,8 @@ class MemoryTest(unittest.TestCase):
         base = Path(self.temp.name).resolve()
         self.root, self.home = base / "project with spaces", base / "home"
         self.home.mkdir()
-        for relative in (*core.CHECK_FILES, "experiments/templates/experiment.yaml",
-                         "experiments/templates/report.md"):
-            destination = self.root / relative
-            destination.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(SOURCE / relative, destination)
-        (self.root / "experiments/REGISTRY.csv").write_text(
-            (SOURCE / "experiments/REGISTRY.csv").read_text().splitlines()[0] + "\n")
+        copy_project_files(self.root, (*core.CHECK_FILES, "experiments/templates/experiment.yaml",
+                                       "experiments/templates/report.md"))
         state = self.root / "context/STATE.md"
         state.write_text(state.read_text() + f"\n{STATE_NOTE}\n")
         for patcher in (

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Licenza Apache 2.0: testo integrale in `LICENSE`, dichiarata in
+  `pyproject.toml` (`license = "Apache-2.0"`) e inclusa in wheel e sdist.
+  Titolare del copyright in `NOTICE`: Maurizio De Tommasi.
 - Test del framework spostati in `scripts/arca_cli/tests/` (`make test`) e resi
   indipendenti dai record del progetto ospite: usano template vuoti in
   `fixtures/records/`, quindi passano anche in un progetto di ricerca

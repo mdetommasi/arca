@@ -290,6 +290,11 @@ Before ending a substantial session, switching agents or models, risking context
 - **[Agent compatibility](docs/AGENT_COMPATIBILITY.md)** — Codex, Claude Code, Feynman, and portability notes.
 - **[Skills guide](docs/SKILLS.md)** — when and how to create focused workflows.
 
+## License
+
+ARCA is released under the [Apache License 2.0](LICENSE).
+Copyright 2026 Maurizio De Tommasi; see [NOTICE](NOTICE).
+
 ---
 
 <div align="center">

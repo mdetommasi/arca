@@ -178,6 +178,39 @@ class CLITest(unittest.TestCase):
         self.assertFalse(failed["ok"])
         self.assertIn("Missing: context/NEXT.md", failed["errors"])
 
+    def test_empty_claim_template_raises_no_chain_warnings(self):
+        result = json.loads(self.run_cli("check", "--json").stdout)
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["warnings"], [])
+
+    def test_claim_chain_warnings(self):
+        (self.root / "research/FINDINGS.md").write_text("# Findings\n\n## F-001 — Ranking\n\nStatus: tentative\n")
+        (self.root / "research/CONTRADICTIONS.md").write_text(
+            "# Contradictions\n\n## X-001 — Split mismatch\n\nStatus: open\n")
+        decisions = self.root / "research/decisions"
+        decisions.mkdir(parents=True, exist_ok=True)
+        (decisions / "RDR-000-template.md").write_text("# RDR-000 — Template\n")
+        (decisions / "RDR-001-same-observations.md").write_text("# RDR-001 — Same observations\n")
+        (self.root / "paper/CLAIMS.md").write_text(
+            "# Claims\n\n"
+            "## C-001 — Withdrawn without reason\n\nStatus: withdrawn\nRelated findings: F-001\n\n"
+            "## C-002 — Withdrawn with decision\n\nStatus: withdrawn\nDecisions: RDR-001\n\n"
+            "## C-003 — Supported despite open contradiction\n\nStatus: supported\nContradictions: X-001\n\n"
+            "## C-004 — Dangling references\n\nStatus: weakened\nRelated findings: F-009\n"
+            "Contradictions: X-009\nDecisions: RDR-000\n\n"
+            "## C-005 — Unknown status\n\nStatus: retracted\n")
+        result = json.loads(self.run_cli("check", "--json").stdout)
+        self.assertTrue(result["ok"])
+        warnings = "\n".join(result["warnings"])
+        self.assertIn("C-001: status 'withdrawn' cites no contradiction", warnings)
+        self.assertNotIn("C-002", warnings)
+        self.assertIn("C-003: status 'supported' but cites open contradiction X-001", warnings)
+        self.assertIn("C-004: cites finding not in research/FINDINGS.md: F-009", warnings)
+        self.assertIn("C-004: cites contradiction not in research/CONTRADICTIONS.md: X-009", warnings)
+        self.assertIn("C-004: cites decision record not in research/decisions/: RDR-000", warnings)
+        self.assertIn("C-005: unknown claim status 'retracted'", warnings)
+        self.run_cli("check", "--strict", "--json", expected=1)
+
     def test_invalid_registry_reports_actionable_error(self):
         (self.root / "experiments/REGISTRY.csv").write_text("not,a,registry\n")
         result = self.run_cli("check", "--json", expected=1)

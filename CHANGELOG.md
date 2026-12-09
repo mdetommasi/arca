@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Stato `withdrawn` per i claim e definizione di ogni stato in `paper/CLAIMS.md`;
+  nuovo campo `Decisions:`. `arca check` segnala ora, come avvisi, stati di claim
+  sconosciuti, claim indeboliti/confutati/ritirati/obsoleti senza contraddizione o
+  decisione citata, riferimenti a `F-`/`X-`/`RDR-` inesistenti e claim supportati
+  o verificati che citano contraddizioni aperte. `AGENTS.md` e la skill di
+  checkpoint chiedono di registrare i cambi di stato delle conclusioni.
 - Licenza Apache 2.0: testo integrale in `LICENSE`, dichiarata in
   `pyproject.toml` (`license = "Apache-2.0"`) e inclusa in wheel e sdist.
   Titolare del copyright in `NOTICE`: Maurizio De Tommasi.

@@ -108,6 +108,70 @@ def experiment_rows(root):
     return read_registry(root)[1]
 
 
+CLAIM_STATUSES = ("draft", "supported", "verified", "weakened", "refuted", "withdrawn", "obsolete")
+CHANGED_CLAIM_STATUSES = {"weakened", "refuted", "withdrawn", "obsolete"}
+ASSERTED_CLAIM_STATUSES = {"supported", "verified"}
+
+
+def record_blocks(text, prefix):
+    """Map ``## <ID> — title`` entries of a Markdown register to their text."""
+    pattern = re.compile(rf"^##\s+({re.escape(prefix)}-\d+)\b.*$", re.M)
+    matches = list(pattern.finditer(text))
+    blocks = {}
+    for index, match in enumerate(matches):
+        end = matches[index + 1].start() if index + 1 < len(matches) else len(text)
+        blocks.setdefault(match.group(1), text[match.end():end])
+    return blocks
+
+
+def record_status(block):
+    match = re.search(r"^Status:\s*(.*)$", block, re.M)
+    return match.group(1).strip().strip("`").lower() if match else ""
+
+
+def optional_text(root, relative):
+    path = root / relative
+    try:
+        return path.read_text(encoding="utf-8") if path.is_file() else ""
+    except (OSError, UnicodeError):
+        return ""
+
+
+def claim_chain_warnings(root):
+    """Check that claims, findings, contradictions and decisions refer to each other consistently.
+
+    These are structural warnings only: they never judge whether a claim is scientifically right.
+    """
+    warnings = []
+    claims = record_blocks(optional_text(root, "paper/CLAIMS.md"), "C")
+    findings = set(record_blocks(optional_text(root, "research/FINDINGS.md"), "F"))
+    contradictions = {key: record_status(block) for key, block in
+                      record_blocks(optional_text(root, "research/CONTRADICTIONS.md"), "X").items()}
+    decisions = set()
+    folder = root / "research/decisions"
+    if folder.is_dir():
+        decisions = {match.group(1) for path in folder.glob("RDR-*.md")
+                     if (match := re.match(r"(RDR-\d+)", path.name)) and match.group(1) != "RDR-000"}
+    for cid, block in claims.items():
+        status = record_status(block)
+        if status and status not in CLAIM_STATUSES:
+            warnings.append(f"{cid}: unknown claim status '{status}' (allowed: {', '.join(CLAIM_STATUSES)})")
+        cited_x = set(re.findall(r"\bX-\d+\b", block))
+        cited_rdr = set(re.findall(r"\bRDR-\d+\b", block))
+        for ref in sorted(set(re.findall(r"\bF-\d+\b", block)) - findings):
+            warnings.append(f"{cid}: cites finding not in research/FINDINGS.md: {ref}")
+        for ref in sorted(cited_x - set(contradictions)):
+            warnings.append(f"{cid}: cites contradiction not in research/CONTRADICTIONS.md: {ref}")
+        for ref in sorted(cited_rdr - decisions):
+            warnings.append(f"{cid}: cites decision record not in research/decisions/: {ref}")
+        if status in CHANGED_CLAIM_STATUSES and not (cited_x or cited_rdr):
+            warnings.append(f"{cid}: status '{status}' cites no contradiction (X-###) or decision (RDR-###) explaining the change")
+        if status in ASSERTED_CLAIM_STATUSES:
+            for ref in sorted(x for x in cited_x if contradictions.get(x) == "open"):
+                warnings.append(f"{cid}: status '{status}' but cites open contradiction {ref}")
+    return warnings
+
+
 def validate(root, context_only=False):
     errors, warnings = [], []
     for relative in CONTEXT_FILES if context_only else CHECK_FILES:
@@ -133,6 +197,7 @@ def validate(root, context_only=False):
         for ref in sorted(set(re.findall(r"\bE-\d{4}\b", read_text(root, "paper/CLAIMS.md")))):
             if ref not in known:
                 warnings.append(f"Paper claim references experiment not in registry: {ref}")
+        warnings.extend(claim_chain_warnings(root))
     state = root / "context/STATE.md"
     if state.is_file() and len(read_text(root, "context/STATE.md").splitlines()) > 180:
         warnings.append("context/STATE.md is >180 lines; consider compacting it")

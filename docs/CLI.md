@@ -159,7 +159,7 @@ form is available only when the Python package is installed.
 | `arca integrations status` | Verifies installed files and managed config | None |
 | `arca status` | Shows objective, next action, Git state, experiment counts | None |
 | `arca status --full` | Also prints the complete STATE and NEXT records | None |
-| `arca check` | Checks required files and selected experiment references | None |
+| `arca check` | Checks required files, experiment references, and the consistency of claim, finding, contradiction and decision references | None |
 | `arca experiment new "title"` | Allocates `E-####`, starter files, and a registry row | Experiment directory and registry; a CortexDB pointer when installed |
 | `arca checkpoint` | Snapshots existing STATE/NEXT and Git metadata | A new file under `context/session_archive/`; CortexDB pointers when installed |
 | `arca recall ["query"]` | Searches this project's CortexDB memory for leads; defaults to the next action and objective | None |

@@ -14,6 +14,7 @@ Cross-agent rules for Codex, Claude Code and collaborators. Read only relevant m
 - Distinguish measured FACT, external SOURCE CLAIM, HYPOTHESIS, INTERPRETATION and DECISION.
 - Every publishable quantitative claim must resolve to `paper/CLAIMS.md` -> finding `F-###` -> experiment `E-####` -> metrics/config/commit/dataset/artifacts.
 - Preserve informative negative experiments and contradictions. Do not silently upgrade uncertain findings to facts.
+- When a conclusion changes status (weakened, refuted, withdrawn, obsolete), record the contradiction `X-###` or decision `RDR-###` and update the claim in `paper/CLAIMS.md` to cite it. `arca check` warns about inconsistent chains, not about missing records.
 - An automatically recalled memory is a **lead**: verify against repository records before relying on it.
 
 ## Experimental workflow

@@ -39,7 +39,7 @@ Una conclusione inconcludente o contraddittoria può costare molte GPU-hour risp
 
 ## 6. Paper e report
 
-Il manoscritto non deve ricostruire risultati dalla chat. Usa `paper/CLAIMS.md` come ponte fra `F-###` ed esperimenti `E-####`, figura/tabella e frase da pubblicare. Se i nuovi dati indeboliscono un claim, cambia prima il suo stato e la matrice, poi aggiorna il testo.
+Il manoscritto non deve ricostruire risultati dalla chat. Usa `paper/CLAIMS.md` come ponte fra `F-###` ed esperimenti `E-####`, figura/tabella e frase da pubblicare. Se i nuovi dati indeboliscono un claim, cambia prima il suo stato e la matrice, poi aggiorna il testo. Un claim `weakened`, `refuted`, `withdrawn` o `obsolete` cita la contraddizione (`X-###`) o la decisione (`RDR-###`) che lo ha cambiato; `arca check` segnala le catene incoerenti, non i record mancanti.
 
 ## 7. CortexDB opzionale
 
